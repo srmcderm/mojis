@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Emoji Messages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: playful, soft, safe — a toy phone for little thumbs
+IDEA: a real-looking chat app, but every button is huge and nothing leaves the page
+PICTURE: the chat thread itself, with big emoji bubbles and a chunky emoji keyboard
+COLOUR and TYPE: sky blue bubbles, sunny yellow send, cloud white; Fredoka rounded
+LAYOUT: header (To:) / thread / compose row / emoji keyboard, full height
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#eaf6ff,#0f1b2b);--panel:light-dark(#ffffff,#18263a);--ink:light-dark(#1d2b3a,#eef5ff);
+--muted:light-dark(#6b7c8f,#9db0c6);--me:#2f8cff;--them:light-dark(#e6ebf2,#26364d);--sun:#ffc93c;--pink:#ff6fa5;--line:light-dark(#d5e3f1,#2a3b54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Fredoka,"Trebuchet MS",system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.app{max-width:560px;margin:0 auto;height:100%;display:grid;grid-template-rows:auto 1fr auto auto;background:var(--panel);box-shadow:0 0 0 1px var(--line)}
+header{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.to{flex:1;display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:16px;background:var(--bg);min-height:56px;text-align:left}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:var(--sun);flex:none}
+.to b{display:block;font-size:19px;line-height:1.1}.to small{color:var(--muted);font-size:14px}
+.gear{width:52px;height:52px;border-radius:50%;position:relative;font-size:24px;display:grid;place-items:center;color:var(--muted)}
+.gear svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.gear circle{fill:none;stroke:var(--pink);stroke-width:4;stroke-dasharray:151;stroke-dashoffset:151}
+.gear.hold circle{transition:stroke-dashoffset 1.5s linear;stroke-dashoffset:0}
+.thread{overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:8px}
+.empty{margin:auto;text-align:center;color:var(--muted);font-size:18px}
+.empty div{font-size:64px}
+.msg{max-width:82%;padding:8px 14px;border-radius:24px;font-size:40px;line-height:1.2;word-break:break-word;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+.msg.me{align-self:flex-end;background:var(--me);border-bottom-right-radius:8px}
+.msg.them{align-self:flex-start;background:var(--them);border-bottom-left-radius:8px}
+.stamp{font-size:13px;color:var(--muted);align-self:flex-end;margin:-2px 6px 4px}
+.typing{align-self:flex-start;background:var(--them);border-radius:24px;padding:14px 18px;display:flex;gap:6px}
+.typing i{width:10px;height:10px;border-radius:50%;background:var(--muted);animation:dot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes pop{from{transform:scale(.4) translateY(20px);opacity:0}}
+@keyframes dot{50%{transform:translateY(-5px);opacity:.4}}
+.compose{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line);align-items:center}
+.draft{flex:1;min-height:60px;border-radius:30px;background:var(--bg);padding:6px 16px;font-size:34px;display:flex;align-items:center;overflow-x:auto;white-space:nowrap}
+.draft:empty::before{content:"Tap emojis!";font-size:18px;color:var(--muted)}
+.del,.send{width:60px;height:60px;border-radius:50%;flex:none;display:grid;place-items:center}
+.del{background:var(--bg);font-size:26px}
+.send{background:var(--sun);color:#3a2a00;box-shadow:0 4px 0 #d9a514}
+.send:active{transform:translateY(3px);box-shadow:0 1px 0 #d9a514}
+.send svg{width:30px;height:30px}
+.kb{border-top:1px solid var(--line);padding:6px 6px 10px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px}
+.tabs button{flex:1 0 52px;height:48px;border-radius:14px;font-size:26px}
+.tabs button[aria-selected=true]{background:var(--bg);box-shadow:inset 0 -3px 0 var(--me)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:4px;height:min(34vh,264px);overflow-y:auto}
+.grid button{height:60px;font-size:40px;border-radius:16px;transition:transform .1s}
+.grid button:active{transform:scale(1.3);background:var(--bg)}
+.flying{position:fixed;font-size:40px;pointer-events:none;z-index:9;transition:all .6s cubic-bezier(.3,.7,.3,1)}
+/* parent sheet */
+.sheet{position:fixed;inset:0;background:rgba(10,20,35,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.open{display:flex}
+.card{background:var(--panel);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:20px;max-height:88vh;overflow-y:auto;user-select:text;-webkit-user-select:text}
+.card h2{margin:0 0 4px;font-size:24px}.card p{margin:0 0 14px;color:var(--muted);font-size:15px}
+.row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px}
+.row.pick{width:100%;text-align:left;min-height:60px}
+.row.pick[aria-pressed=true]{background:var(--bg);box-shadow:inset 0 0 0 2px var(--me)}
+.row .grow{flex:1}.row small{display:block;color:var(--muted);font-size:14px}
+.x{width:44px;height:44px;border-radius:50%;color:var(--muted);font-size:20px}
+form{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;margin:12px 0}
+input{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input.e{text-align:center;font-size:24px;padding:8px}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;background:var(--me);color:#fff;font-weight:600}
+.btn.ghost{background:var(--bg);color:var(--ink)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.toggle input{width:28px;height:28px}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+@media(prefers-reduced-motion:reduce){.msg,.typing i{animation:none}.flying{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <button class="to" id="toBtn" aria-label="Who to send to">
+      <span class="av" id="toAv">🌈</span>
+      <span><small>To:</small><b id="toName">Nobody</b></span>
+    </button>
+    <button class="gear" id="gear" aria-label="Grown-up settings: press and hold">
+      <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/></svg>⚙️
+    </button>
+  </header>
+  <main class="thread" id="thread" aria-live="polite"></main>
+  <div class="compose">
+    <button class="del" id="del" aria-label="Delete">⌫</button>
+    <div class="draft" id="draft" aria-label="Message"></div>
+    <button class="send" id="send" aria-label="Send">
+      <svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-7.5 18-2.6-7.4L3 11.5Z" fill="currentColor"/></svg>
+    </button>
+  </div>
+  <div class="kb">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<div class="sheet" id="pickSheet">
+  <div class="card">
+    <h2>Send to…</h2>
+    <p>Pretend only. Nothing ever leaves this page.</p>
+    <div id="pickList"></div>
+    <button class="btn ghost" id="pickClose" style="width:100%;margin-top:10px">Done</button>
+  </div>
+</div>
+
+<div class="sheet" id="parentSheet">
+  <div class="card">
+    <h2>Grown-up settings</h2>
+    <p>Add pretend contacts. The number is just a label shown in the app; no real texts are sent.</p>
+    <div id="contactList"></div>
+    <form id="addForm">
+      <input class="e" id="fEmoji" maxlength="4" value="👩" aria-label="Picture emoji">
+      <input id="fName" placeholder="Name, e.g. Mama" required aria-label="Name">
+      <span></span>
+      <input id="fNum" placeholder="Phone number (optional)" inputmode="tel" aria-label="Phone number">
+      <span></span>
+      <button class="btn" type="submit">Add contact</button>
+    </form>
+    <label class="toggle"><span>Pretend replies (contacts send hearts back)</span><input type="checkbox" id="replies"></label>
+    <label class="toggle"><span>Sounds</span><input type="checkbox" id="sounds"></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="btn ghost" id="clear" type="button">Clear chats</button>
+      <button class="btn" id="parentClose" type="button" style="flex:1">Done</button>
+    </div>
+    <p class="note">Tip: add this page to your home screen and use Guided Access (iPhone) or Screen Pinning (Android) so little fingers stay put.</p>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SETS=[
+ ['😀','😀 😃 😄 😁 😆 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😛 😜 🤪 😎 🤩 🥳 😴 🤗 🤭 😮 😲 😢 😭 😡 🥺 😱 🤔 🙃 😬 🤓 🤠 😺 👻 🤖 💩'],
+ ['❤️','❤️ 🧡 💛 💚 💙 💜 🩷 🤎 🖤 🤍 💖 💗 💓 💞 💕 💘 💝 💋 😘 🥰 👍 👏 🙌 👋 🤗 ✌️ 🤞 👌 💪 🙏'],
+ ['🐶','🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🐤 🦆 🦉 🐴 🦄 🐝 🐛 🦋 🐌 🐞 🐢 🐍 🦖 🐙 🐠 🐬 🐳 🦈 🐘 🦒 🦓 🐊'],
+ ['🍎','🍎 🍌 🍓 🍇 🍉 🍊 🍒 🍑 🍍 🥝 🥕 🌽 🥦 🥑 🍞 🧀 🥚 🥞 🍕 🍔 🌭 🍟 🌮 🍝 🍪 🍩 🧁 🎂 🍰 🍦 🍭 🍬 🍫 🍿 🥛 🧃'],
+ ['⚽','⚽ 🏀 🎈 🎉 🎁 🎀 🧸 🪀 🪁 🎨 🖍️ 📚 🎵 🎸 🥁 🚗 🚕 🚌 🚒 🚓 🚑 🚜 🚂 ✈️ 🚀 🚁 ⛵ 🛝 🏠 🏰 🎠 🛁 🧼 🦷 👑'],
+ ['🌈','🌈 ☀️ 🌤️ ⛅ 🌧️ ⛈️ ❄️ ☃️ 🌙 ⭐ 🌟 ✨ 💫 🔥 💧 🌊 🌸 🌼 🌻 🌷 🌹 🍀 🌳 🌵 🍄 🐚 🌍 🪐']
+].map(([icon,list])=>({icon,list:list.split(' ')}));
+
+const NOBODY={id:'nobody',emoji:'🌈',name:'Nobody',num:'Just for fun'};
+let state={contacts:[{id:'c1',emoji:'👩',name:'Mama',num:''},{id:'c2',emoji:'👨',name:'Dada',num:''},{id:'c3',emoji:'👵',name:'Grandma',num:''}],to:'nobody',replies:true,sounds:true,chats:{}};
+try{const s=JSON.parse(localStorage.getItem('toddlerMsgs')||'null');if(s)state=Object.assign(state,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('toddlerMsgs',JSON.stringify(state))}catch(e){}};
+
+let draft=[],tab=0;
+const seg=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter():null;
+const current=()=>state.contacts.find(c=>c.id===state.to)||NOBODY;
+
+// sound
+let ac=null;
+function tone(freqs,dur,type){
+  if(!state.sounds)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.type=type||'sine';freqs.forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*dur/freqs.length));
+    if(freqs.length===2)o.frequency.exponentialRampToValueAtTime(freqs[1],t+dur);
+    g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const tap=()=>tone([660+Math.random()*300],.08,'triangle');
+const whoosh=()=>tone([300,1200],.35,'sine');
+const ding=()=>tone([880,1320],.25,'triangle');
+
+function renderTabs(){
+  $('tabs').innerHTML=SETS.map((s,i)=>`<button role="tab" aria-selected="${i===tab}" data-t="${i}">${s.icon}</button>`).join('');
+  $('grid').innerHTML=SETS[tab].list.map(e=>`<button data-e="${e}">${e}</button>`).join('');
+  $('grid').scrollTop=0;
+}
+function renderDraft(){const d=$('draft');d.textContent=draft.join('');d.scrollLeft=d.scrollWidth}
+function renderHeader(){const c=current();$('toAv').textContent=c.emoji;$('toName').textContent=c.name;}
+function renderThread(){
+  const c=current(),msgs=state.chats[c.id]||[];
+  if(!msgs.length){$('thread').innerHTML=`<div class="empty"><div>${esc(c.emoji)}</div>Send ${esc(c.name==='Nobody'?'a message':c.name+' a message')}!</div>`;return}
+  let h='';msgs.forEach((m,i)=>{h+=`<div class="msg ${m.me?'me':'them'}">${esc(m.t)}</div>`;
+    if(m.me&&(i===msgs.length-1||!msgs[i+1].me))h+=`<div class="stamp">${c.id==='nobody'?'Sent to the clouds ✨':'Delivered'}</div>`});
+  $('thread').innerHTML=h;$('thread').scrollTop=$('thread').scrollHeight;
+}
+
+function fly(btn,e){
+  const r=btn.getBoundingClientRect(),d=$('draft').getBoundingClientRect(),f=document.createElement('div');
+  f.className='flying';f.textContent=e;f.style.left=r.left+'px';f.style.top=r.top+'px';document.body.appendChild(f);
+  requestAnimationFrame(()=>{f.style.left=(d.right-60)+'px';f.style.top=(d.top+6)+'px';f.style.transform='scale(.7)';f.style.opacity='.2'});
+  setTimeout(()=>f.remove(),600);
+}
+
+$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-t]');if(!b)return;tab=+b.dataset.t;tap();renderTabs()});
+$('grid').addEventListener('click',ev=>{const b=ev.target.closest('[data-e]');if(!b)return;
+  if(draft.length>=40)return;draft.push(b.dataset.e);tap();fly(b,b.dataset.e);renderDraft()});
+$('del').addEventListener('click',()=>{draft.pop();tone([300],.08,'triangle');renderDraft()});
+
+let replyTimer=null;
+$('send').addEventListener('click',()=>{
+  if(!draft.length)return;
+  const c=current();(state.chats[c.id]=state.chats[c.id]||[]).push({me:true,t:draft.join('')});
+  draft=[];renderDraft();whoosh();save();renderThread();
+  if(state.replies&&c.id!=='nobody'){
+    clearTimeout(replyTimer);
+    const th=$('thread'),ty=document.createElement('div');ty.className='typing';ty.innerHTML='<i></i><i></i><i></i>';
+    setTimeout(()=>{th.appendChild(ty);th.scrollTop=th.scrollHeight},500);
+    replyTimer=setTimeout(()=>{
+      const R=['❤️','😘','🥰','💖💖💖','😂','👍','🤗','😍❤️','👋😊','🦄✨'];
+      state.chats[c.id].push({me:false,t:R[Math.floor(Math.random()*R.length)]});save();ding();
+      if(current().id===c.id)renderThread();
+    },2000);
+  }
+});
+
+// keyboard typing works too (for parents / older kids)
+document.addEventListener('keydown',ev=>{
+  if(document.querySelector('.sheet.open'))return;
+  if(ev.key==='Enter'){$('send').click();ev.preventDefault()}
+  else if(ev.key==='Backspace'){$('del').click();ev.preventDefault()}
+  else if(ev.key.length>=1&&!ev.ctrlKey&&!ev.metaKey&&ev.key.length<=8&&!/^[A-Z][a-z]+/.test(ev.key)){
+    const parts=seg?[...seg.segment(ev.key)].map(s=>s.segment):[...ev.key];draft.push(...parts);renderDraft()}
+});
+
+// contact picker (toddler can use)
+function renderPick(){
+  const all=[NOBODY,...state.contacts];
+  $('pickList').innerHTML=all.map(c=>`<button class="row pick" data-id="${esc(c.id)}" aria-pressed="${c.id===state.to}">
+    <span class="av">${esc(c.emoji)}</span><span class="grow"><b>${esc(c.name)}</b><small>${esc(c.num||'Pretend')}</small></span></button>`).join('');
+}
+$('toBtn').addEventListener('click',()=>{renderPick();$('pickSheet').classList.add('open');tap()});
+$('pickList').addEventListener('click',ev=>{const b=ev.target.closest('[data-id]');if(!b)return;
+  state.to=b.dataset.id;save();renderHeader();renderThread();$('pickSheet').classList.remove('open');tap()});
+$('pickClose').addEventListener('click',()=>$('pickSheet').classList.remove('open'));
+
+// parent settings: press and hold 1.5s
+let holdT=null;const g=$('gear');
+const startHold=ev=>{ev.preventDefault();g.classList.add('hold');holdT=setTimeout(openParent,1500)};
+const endHold=()=>{clearTimeout(holdT);g.classList.remove('hold')};
+g.addEventListener('pointerdown',startHold);['pointerup','pointerleave','pointercancel'].forEach(t=>g.addEventListener(t,endHold));
+g.addEventListener('contextmenu',ev=>ev.preventDefault());
+g.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.shiftKey)openParent()});
+function openParent(){endHold();renderContacts();$('replies').checked=state.replies;$('sounds').checked=state.sounds;$('parentSheet').classList.add('open')}
+function renderContacts(){
+  $('contactList').innerHTML=state.contacts.map(c=>`<div class="row"><span class="av">${esc(c.emoji)}</span>
+    <span class="grow"><b>${esc(c.name)}</b><small>${esc(c.num||'No number')}</small></span>
+    <button class="x" data-rm="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">✕</button></div>`).join('')||'<p>No contacts yet.</p>';
+}
+$('contactList').addEventListener('click',ev=>{const b=ev.target.closest('[data-rm]');if(!b)return;
+  state.contacts=state.contacts.filter(c=>c.id!==b.dataset.rm);delete state.chats[b.dataset.rm];
+  if(state.to===b.dataset.rm)state.to='nobody';save();renderContacts();renderHeader();renderThread()});
+$('addForm').addEventListener('submit',ev=>{ev.preventDefault();
+  const name=$('fName').value.trim();if(!name)return;
+  state.contacts.push({id:'c'+Date.now(),emoji:$('fEmoji').value.trim()||'🙂',name,num:$('fNum').value.trim()});
+  $('fName').value='';$('fNum').value='';save();renderContacts()});
+$('replies').addEventListener('change',e=>{state.replies=e.target.checked;save()});
+$('sounds').addEventListener('change',e=>{state.sounds=e.target.checked;save()});
+$('clear').addEventListener('click',()=>{state.chats={};save();renderThread()});
+$('parentClose').addEventListener('click',()=>$('parentSheet').classList.remove('open'));
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',ev=>{if(ev.target===s)s.classList.remove('open')}));
+
+renderTabs();renderDraft();renderHeader();renderThread();
+}
+</script>
+</body>
+</html>
